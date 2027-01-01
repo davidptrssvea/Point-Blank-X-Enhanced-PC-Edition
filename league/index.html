@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Point Blank X • Private Leaderboard</title>
+  <link rel="stylesheet" href="/board.css">
+  <script defer src="/board.js"></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true"></span><strong>POINT BLANK <em>X</em></strong><span class="private">Private league</span><button hidden id="exit">Sign out</button></header>
+  <main>
+    <section id="join">
+      <p class="label">Compete with friends</p>
+      <h1>Who's the<br>best shot<span>?</span></h1>
+      <p class="hint">Use your player key to see the leaderboard. Got a short invite code? Enter it in the launcher's Private League tab first, then choose Copy P1 key.</p>
+      <form id="login">
+        <label for="key">Player key</label>
+        <div class="entry"><input type="password" id="key" autocomplete="off" maxlength="64" required><button>View league</button></div>
+      </form>
+    </section>
+    <section id="league" hidden>
+      <p class="label" id="who"></p>
+      <h1 id="title"></h1>
+      <div class="filters">
+        <label>Controls<select id="device"></select></label>
+        <label>Game mode<select id="mode"></select></label>
+        <label>Players<select id="players"><option value="1">Solo</option><option value="2">Two players</option></select></label>
+        <label>Rules<select id="rules"><option value="0">No continues</option><option value="1">With continues</option></select></label>
+        <label>Leaderboard<select id="stage"></select></label>
+      </div>
+      <div class="line"><h2 id="boardTitle">Personal bests</h2><button id="earlier" hidden>Earlier scores</button><button id="refresh">Refresh</button></div>
+      <p id="empty" class="hint" hidden>No scores in this category yet.</p>
+      <div id="results"><table><thead><tr> <th>Rank</th><th>Player</th><th class="date">Date</th><th>Score</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="hint">Final scores include the bonus for remaining lives. Stage scores are listed separately. Players with the same score share a rank.</p>
+    </section>
+    <p id="notice" role="status"></p>
+  </main>
+</body>
+</html>
