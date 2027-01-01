@@ -29,6 +29,7 @@ __pycache__/
 /preview/*
 !/preview/local-initials.png
 !/preview/initials.png
+!/preview/setup.png
 /launcher/LeaguePreset.cs
 /league/online/
 /ArcadeLeague.txt

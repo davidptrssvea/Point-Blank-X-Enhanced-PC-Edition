@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 #if CABINET
 [assembly: System.Reflection.AssemblyProduct("Point Blank X Direct Start")]
-[assembly: System.Reflection.AssemblyVersion("0.3.4.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.5.0")]
 #endif
 
 internal static class Cabinet {

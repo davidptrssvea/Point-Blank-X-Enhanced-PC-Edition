@@ -1,39 +1,30 @@
-# Point Blank X for Windows · PC Preview v0.3.4
+# Point Blank X – Enhanced PC Edition v0.3.5
 
-Play the A63 arcade version with a mouse, a mouse-compatible light gun or an XInput gamepad. Sign a local high score by shooting your initials and compare results with friends in a private league.
+**Setup can now tell you which file stopped the installation.** If v0.3.4 showed “Build failed”, download **PointBlankX-Setup.exe**, select the extracted game folder and choose **Check files**. You can run this check without installing or updating the game.
 
 > [!IMPORTANT]
-> **No game files are included.** You need your own complete, extracted and unmodified **Point Blank X A63** arcade build. These two items must sit side by side.
+> **No game files are included.** You need your own original **A63** arcade build. These two items must sit side by side.
 >
 > - `PBX100-2-NA-MPR0-A63.exe`
-> - `PBX100-2-NA-MPR0-A63_Data/` with all original files and subfolders
+> - `PBX100-2-NA-MPR0-A63_Data/` including all original subfolders
 >
-> Keep the entire data folder, including `mainData`, `Managed`, `Mono`, `Plugins`, `Resources`, `Videos`, all levels and every asset and resource file. The EXE alone will not work. Setup verifies the original build and creates a separate PC copy.
+> A64 is a different revision. Renaming its files will not make it compatible.
 
-## Install
+## What's new
 
-You need Windows, .NET Framework 4.8, Windows PowerShell and 2.5 GB of free space. You can play offline without a league account, DemulShooter, TeknoParrot or BepInEx.
+- **Check files** compares 648 files with the A63 reference using SHA-256. Install and Update run the same check before copying.
+- **View report** lists all file issues found in one pass. Setup distinguishes missing, locked, empty, unreadable and modified files. It also reports the build step, relevant compiler codes and PowerShell errors.
+- **Copy diagnostic report** copies the report for a support request. It uses relative game filenames and omits absolute paths, player keys and raw console output. Nothing is uploaded automatically.
+- A modified runtime file stops installation. A readable, nonempty media file with a different checksum produces a warning. Restore the original media if you see problems.
 
-1. Download **PointBlankX-Setup.exe** from Assets. For manual setup, extract **PointBlankX-PC-Preview.zip** and run **Build.cmd** instead.
-2. Select your original A63 executable. Install to a separate writable folder outside the game source.
-3. Open **PointBlankX.exe**, choose your controls in **Settings** and select **Play**. Free Play is on by default. Press **1** or **Start** to join. Use **2** or the second controller's **Start** button for P2.
+## Install or update
 
-For cabinets, set the frontend to **PointBlankX.Direct.exe** with no arguments. Configure the launcher once and close it before starting a session.
+1. On Windows, run **PointBlankX-Setup.exe** with .NET Framework 4.8, Windows PowerShell 5.1 and 2.5 GB free. The installer is unsigned.
+2. Select your original A63 game folder. Choose **Check files** and review any reported errors. Close the game or other apps holding locked files, then run the check again.
+3. Choose a separate writable install folder and select **Install**. To update a previous PC Preview setup installation, close the game and launcher, select the existing installation folder and choose **Update**. Setup keeps existing saves, scores, initials and the player profile.
 
-## Highlights
+For manual setup, extract **PointBlankX-PC-Preview.zip** into a new folder and run **Build.cmd**. To check files without building, run `.\Build.ps1 -CheckOnly -PickSource` in Windows PowerShell from the extracted mod folder.
 
-- **Arcade initials.** Finish in your category's local top five and shoot one to three letters, then shoot **SAVE**. If both players qualify, P1 goes first. Initials appear in the game and launcher. Private leagues keep each player's league name.
-- **Local and private scores.** Compare full games or individual stages. Rankings separate mouse, light gun, gamepad and keyboard. Local play is the default. Join a friend's server with their HTTPS address and one-time code, or run the optional server using **League.cmd**.
-- **Two-player controls.** Combine devices or pair two independent pointers. With two guns, select Light gun for each player, then pull P1's trigger first and P2's second on the title screen.
-- **Cabinet display.** Choose Borderless, Fullscreen or Windowed. Toggle the crosshairs with **F3** and the tracking border with **F4**. Available mini-games show a yellow outline when targeted.
-- **Sveakungen Arcade.** Compatible versions can open the launcher, game settings or Direct Start.
+**SHA256SUMS.txt** contains the checksums for both downloads. You can verify the installer in PowerShell with `Get-FileHash .\PointBlankX-Setup.exe`.
 
-## Updates and checksums
-
-Close the game and launcher. For a previous PC Preview setup installation, select the existing installation folder and choose **Update**. For a manual build, use a fresh folder and back up `PC\Save` and `profile.dat` first. Keep profiles and player keys private.
-
-**SHA256SUMS.txt** contains the checksums of the installer and manual ZIP. Run `Get-FileHash .\PointBlankX-Setup.exe` in PowerShell to check the installer.
-
-## Preview limitations
-
-Physical gamepads and dual light guns still need hands-on validation. The input tests use simulated devices. The player selects the scoring category for mouse-compatible guns. The 120 fps option is experimental. Some fixed artwork and video can retain side bars on ultrawide displays.
+This pre-release focuses on setup and diagnostics. Gameplay is unchanged. Physical gamepads and dual light guns still need hands-on validation.

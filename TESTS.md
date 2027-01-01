@@ -2,9 +2,15 @@
 
 ## Build and save integrity
 
-The builder verifies 35 SHA-256 values and the expected count of 613 level, video and resource files. Media files are counted rather than individually hashed. The Unity 5.1.3f1 player runs the original managed game in a separate PC folder. The source files are left in place. The patch preserves 6,357 methods, separates credit and service error tests from Start, disables the ticket dispenser wait and prevents operator clock changes from reaching the PC.
+The builder compares 648 SHA-256 values against the A63 manifests. Runtime mismatches block installation. Changed, readable media produce a warning. Missing, empty or inaccessible files stop the build. The Unity 5.1.3f1 player runs the original managed game in a separate PC folder. The source files are left in place. The patch preserves 6,357 methods, separates credit and service error tests from Start, disables the ticket dispenser wait and prevents operator clock changes from reaching the PC.
 
 The Windows PowerShell build from the English player package produced `Assembly-CSharp.dll` with SHA-256 `E687BD7440E8D81C7D4775ACEDD3AAF6BBF0C847CFE24CBE235A75A8B3A12281`. The installed game and desktop helper have no references to the test input module. The upgrade checks hashes of the existing save files and player profile before and after installation.
+
+## Setup diagnostics in v0.3.5
+
+Run `.\installer\BuildSetup.ps1 -Out .\dist -Tests` in a fresh output folder. The test executable runs an off-screen setup form against disposable files. It checks A64 detection, a locked executable, missing and empty files, modified runtime and media files, checks before copying, report refresh, and the copy button using a test clipboard sink. It checks that local paths and raw compiler text stay out of the report. The release executable excludes the test entry points.
+
+To verify a complete A63 copy without installing, use **Check files** or run `.\Build.ps1 -CheckOnly -PickSource`. The two manifests should contain 35 runtime and 613 media entries.
 
 ## Setup and post-game display
 

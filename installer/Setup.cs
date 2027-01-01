@@ -10,9 +10,9 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 
 [assembly: AssemblyProduct("Point Blank X Windows Setup")]
-[assembly: AssemblyVersion("0.3.4.0")]
+[assembly: AssemblyVersion("0.3.5.0")]
 
-internal sealed class Setup : Form {
+internal sealed partial class Setup : Form {
     const string Game="PBX100-2-NA-MPR0-A63";
 #if FRIEND
     const string Edition="Arcade League";
@@ -24,7 +24,7 @@ internal sealed class Setup : Form {
     readonly float zoom;
     readonly TextBox source,destination;
     readonly Label notice,verification;
-    readonly Button install,cancel;
+    readonly Button install,cancel,checkFiles,viewReport,copyReport;
     readonly CheckBox desktop,direct,portable;
     readonly Panel progress;
     readonly List<Control> locks=new List<Control>();
@@ -56,9 +56,9 @@ internal sealed class Setup : Form {
         box.Controls.Add(t);Controls.Add(box);locks.Add(t);
         var b=ButtonAt("Browse…",557,y,128,42,delegate{
             if(input){
-                using(var d=new OpenFileDialog{Title="Choose the original A63 game executable",Filter="Point Blank X A63|"+Game+".exe",CheckFileExists=true}){
+                using(var d=new OpenFileDialog{Title="Choose the original A63 game executable",Filter="Point Blank X|"+Game+".exe;"+Other+".exe|All executables|*.exe",CheckFileExists=true}){
                     if(Directory.Exists(t.Text))d.InitialDirectory=t.Text;
-                    if(d.ShowDialog(this)==DialogResult.OK)t.Text=Path.GetDirectoryName(d.FileName);
+                    if(d.ShowDialog(this)==DialogResult.OK)t.Text=Path.GetFileName(d.FileName).Equals(Game+".exe",StringComparison.OrdinalIgnoreCase)?Path.GetDirectoryName(d.FileName):d.FileName;
                 }
             }else{
                 using(var d=new FolderBrowserDialog{Description="Choose a parent folder or an existing Point Blank X setup folder",ShowNewFolderButton=true}){
@@ -76,34 +76,65 @@ internal sealed class Setup : Form {
                 string[] paths=e.Data.GetData(DataFormats.FileDrop) as string[];
                 if(paths==null||paths.Length!=1)return;
                 string path=paths[0];
-                if(File.Exists(path))path=Path.GetDirectoryName(path);
-                t.Text=input?SourceFolder(path):InstallFolder(path);
+                if(File.Exists(path) && (!input || Path.GetFileName(path).Equals(Game+".exe",StringComparison.OrdinalIgnoreCase)))path=Path.GetDirectoryName(path);
+                t.Text=input?path:InstallFolder(path);
             };
         }
         t.TextChanged+=delegate{ValidateFields();};
         return t;
     }
+    const string Other="PBX100-2-NA-MPR0-A64";
     static string SourceFolder(string path){
-        if(File.Exists(path) || Path.GetFileName(path.TrimEnd('\\')).Equals(Game+"_Data",StringComparison.OrdinalIgnoreCase))return Path.GetDirectoryName(path.TrimEnd('\\'));
+        path=path.Trim().Trim('"');
+        if(path.Length==0 || path.Length==Path.GetPathRoot(path).Length)return path;
+        path=path.TrimEnd('\\');
+        string leaf=Path.GetFileName(path);
+        if(String.Equals(leaf,Other+".exe",StringComparison.OrdinalIgnoreCase) ||
+           String.Equals(leaf,Other+"_Data",StringComparison.OrdinalIgnoreCase))
+            throw new Problem("A64 detected. This release requires A63. Renaming A64 files will not work.");
+        if(File.Exists(path) || String.Equals(leaf,Game+"_Data",StringComparison.OrdinalIgnoreCase))
+            return Path.GetDirectoryName(path);
         return path;
     }
+    static string RequireOriginal(string input){
+        string src=Full(SourceFolder(input));
+        if(!Directory.Exists(src))throw new Problem("Source folder not found or inaccessible. Choose the extracted game folder.");
+        bool exe=File.Exists(Path.Combine(src,Game+".exe"));
+        bool data=Directory.Exists(Path.Combine(src,Game+"_Data"));
+        if((!exe || !data) && (File.Exists(Path.Combine(src,Other+".exe")) || Directory.Exists(Path.Combine(src,Other+"_Data"))))
+            throw new Problem("A64 detected. This release requires A63. Renaming A64 files will not work.");
+        if(!exe && !data)throw new Problem("No A63 game found. Extract the archive and select the folder with the EXE and matching _Data folder.");
+        if(!exe)throw new Problem("Missing "+Game+".exe. Keep it beside the matching _Data folder.");
+        if(!data)throw new Problem("Missing "+Game+"_Data. Extract the complete folder beside the EXE.");
+        return src;
+    }
     static string InstallFolder(string folder){
-        return Path.GetFileName(folder).Equals("Point Blank X",StringComparison.OrdinalIgnoreCase) || File.Exists(Path.Combine(folder,"pbx-setup.txt"))
+        return String.Equals(Path.GetFileName(folder),"Point Blank X",StringComparison.OrdinalIgnoreCase) || File.Exists(Path.Combine(folder,"pbx-setup.txt"))
             ?folder:Path.Combine(folder,"Point Blank X");
     }
     void ValidateFields(){
         if(source==null || install==null || busy || done)return;
+        SetDiagnostic(null);
+        progress.Width=0;
+        install.Enabled=false;
+        checkFiles.Enabled=source.Text.Trim().Length>0;
+        bool ready=false;
         try{
-            string src=SourceFolder(source.Text.Trim().Trim('"'));
-            bool ready=src.Length>0 && File.Exists(Path.Combine(src,Game+".exe")) && File.Exists(Path.Combine(src,Game+"_Data","mainData"));
-            verification.Text=ready?"A63 files found":src.Length==0?"Required":"Check folder";
+            if(checkFiles.Enabled){RequireOriginal(source.Text);ready=true;}
+            verification.Text=ready?"A63 folder selected":"Required";
             verification.ForeColor=ready?mint:accent;
             install.Text=File.Exists(Path.Combine(destination.Text,"pbx-setup.txt"))?"Update":"Install";
-            notice.Text=ready?"Setup verifies the game files before installing. Your originals stay in place.":
+            notice.Text=ready?"Check files scans the original game without installing. Setup also checks every file before copying.":
                 "Choose the original game folder or drop the A63 executable in the first field.";
             notice.ForeColor=muted;
             install.Enabled=ready && destination.Text.Trim().Length>0;
-        }catch(Exception){install.Enabled=false;notice.Text="Check the folder paths.";}
+        }catch(Exception e){
+            var result=new Diagnostic(true);
+            notice.Text=result.Fail(e);
+            notice.ForeColor=C("FFADAF");
+            verification.Text="Check folder";verification.ForeColor=accent;
+            SetDiagnostic(result);
+        }
     }
     protected override void OnPaint(PaintEventArgs e){
         base.OnPaint(e);
@@ -129,9 +160,10 @@ internal sealed class Setup : Form {
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         TextAt("POINT BLANK X",97,12,390,41,27,Color.White,true);
         TextAt("W I N D O W S    /    S E T U P",99,49,370,23,12,accent,true);
-        TextAt(Edition+"    /    0.3.4",409,28,277,31,15,muted,true).TextAlign=ContentAlignment.MiddleRight;
+        TextAt(Edition+"    /    0.3.5",409,28,277,31,15,muted,true).TextAlign=ContentAlignment.MiddleRight;
         TextAt("01    Original game files",33,103,360,27,18,Color.White,true);
-        verification=TextAt("Required",425,103,261,27,14,accent,true);verification.TextAlign=ContentAlignment.MiddleRight;
+        checkFiles=ButtonAt("Check files",557,99,128,34,InstallClick);
+        verification=TextAt("Required",331,103,208,27,14,accent,true);verification.TextAlign=ContentAlignment.MiddleRight;
         TextAt("Select your extracted A63 game folder. You need both items below.",34,132,650,23,14,muted);
         TextAt(Game+".exe     +     "+Game+"_Data",34,154,654,23,14,accent,true);
         source=PathField(182,true);
@@ -149,6 +181,9 @@ internal sealed class Setup : Form {
         var line=new Panel{Bounds=R(35,552,650,4),BackColor=field};
         progress=new Panel{Bounds=R(0,0,0,4),BackColor=accent};line.Controls.Add(progress);Controls.Add(line);
         cancel=ButtonAt("Close",35,571,115,41,delegate{Close();});
+        viewReport=ButtonAt("View report",161,571,111,41,delegate{ShowDiagnostic();});
+        copyReport=ButtonAt("Copy diagnostic report",282,571,196,41,delegate{CopyDiagnostic(copyReport);});
+        copyReport.Font=Face(14,true);
         install=ButtonAt("Install",488,571,197,41,InstallClick,true);
         AcceptButton=install;CancelButton=cancel;
         FormClosing+=delegate(object s,FormClosingEventArgs e){if(busy && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
@@ -157,10 +192,10 @@ internal sealed class Setup : Form {
 
     const string Marker="pbx-setup.txt";
     static string Full(string path){
-        if(String.IsNullOrWhiteSpace(path))throw new IOException("Choose a folder first.");
+        if(String.IsNullOrWhiteSpace(path))throw new Problem("Choose a folder first.");
         var result=Path.GetFullPath(path.Trim().Trim('"'));
         if(result.Length<=Path.GetPathRoot(result).Length || result.StartsWith(@"\\"))
-            throw new IOException("Use a folder on a local drive.");
+            throw new Problem("Use a folder on a local drive.");
         return result.TrimEnd('\\');
     }
     static bool Within(string path,string folder){
@@ -169,7 +204,7 @@ internal sealed class Setup : Form {
     static void CheckPath(string folder){
         for(var item=new DirectoryInfo(folder);item!=null;item=item.Parent)
             if(item.Exists && (item.Attributes&FileAttributes.ReparsePoint)!=0)
-                throw new IOException("Choose a location without folder links.");
+                throw new Problem("Choose a location without folder links.");
     }
     static void Clean(string dir,string root){
         string path=Full(dir);
@@ -193,29 +228,38 @@ internal sealed class Setup : Form {
             }
         }
     }
-    static void Build(string stage,string source,Action<int,string> report){
+    static void Build(string stage,string source,Action<int,string> report,Diagnostic result){
+        result.Phase("Starting Windows PowerShell");
         string powershell=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
-        var cmd=new ProcessStartInfo(powershell,"-NoLogo -NoProfile -NonInteractive -STA -File \""+Path.Combine(stage,"Build.ps1")+"\" -Source \""+source+"\" -SetupProgress"){
+        if(!File.Exists(powershell))throw new Problem("Windows PowerShell 5.1 is missing. Restore it before running setup.");
+        if(!result.checkOnly && !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),@"Microsoft.NET\Framework\v4.0.30319\csc.exe")))
+            throw new Problem("The .NET Framework C# compiler is missing. Repair .NET Framework 4.8 and retry.");
+        string flags="-NoLogo -NoProfile -NonInteractive -STA -File \""+Path.Combine(stage,"Build.ps1")+"\" -Source \""+source+"\" -SetupProgress";
+        if(result.checkOnly)flags+=" -CheckOnly";
+        var cmd=new ProcessStartInfo(powershell,flags){
             WorkingDirectory=stage,UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,RedirectStandardOutput=true
         };
         using(var child=Process.Start(cmd)){
             var error=child.StandardError.ReadToEndAsync();
             string line;
-            while((line=child.StandardOutput.ReadLine())!=null){
-                if(!line.StartsWith("PBX_STEP "))continue;
-                int value;
-                if(Int32.TryParse(line.Substring(9),out value) && value>=10 && value<=92)
-                    report(value,value<75?"Copying verified game files…":value<90?"Preparing controls, display and in-game scores…":"Building the launcher and Direct Start…");
-            }
+            while((line=child.StandardOutput.ReadLine())!=null)result.Output(line,report);
             child.WaitForExit();
-            if(child.ExitCode!=0){
-                string info=error.Result;
-                if(info.Contains("Different A63 file")||info.Contains("Expected 231 levels")||info.Contains("Cannot find path"))
-                    throw new IOException("Incomplete or modified A63 files. Check the original EXE and its matching data folder.");
-                if(info.IndexOf("PSSecurityException",StringComparison.OrdinalIgnoreCase)>=0)
-                    throw new IOException("Windows blocked the build script. Review your Windows PowerShell settings.");
-                throw new IOException("Build failed. Check your A63 files, .NET Framework 4.8 and free disk space.");
-            }
+            if(child.ExitCode!=0)throw new Problem(result.BuildFailure(child.ExitCode,error.Result));
+            if(result.errors>0)throw new Problem(result.FileSummary());
+            if(result.scanned!=648)throw new Problem("The file check did not finish. Extract a fresh copy of the complete package.");
+        }
+    }
+    static void CheckOriginal(string input,Action<int,string> report,Diagnostic result){
+        string source=RequireOriginal(input);
+        result.Phase("Opening the verification tools");
+        string stage=Path.Combine(Path.GetTempPath(),".pbx-stage-"+Guid.NewGuid().ToString("N"));
+        if(Directory.Exists(stage))throw new Problem("Could not create the temporary verification folder.");
+        Directory.CreateDirectory(stage);
+        try{
+            Unpack(stage);
+            Build(stage,source,report,result);
+        }finally{
+            try{Clean(stage,stage);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
     }
     static void UpdateExisting(string stage,string target){
@@ -228,7 +272,7 @@ internal sealed class Setup : Form {
         foreach(string rel in files){
             var dest=Path.Combine(target,rel);
             CheckPath(Path.GetDirectoryName(dest));
-            if(File.Exists(dest)&&(File.GetAttributes(dest)&FileAttributes.ReparsePoint)!=0)throw new IOException("The current installation contains linked files.");
+            if(File.Exists(dest)&&(File.GetAttributes(dest)&FileAttributes.ReparsePoint)!=0)throw new Problem("The current installation contains linked files.");
         }
         string backup=Path.Combine(target,"Backups",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
         CheckPath(backup);
@@ -253,36 +297,40 @@ internal sealed class Setup : Form {
             throw;
         }
     }
-    static void Install(string source,string target,Action<int,string> report){
-        source=Full(SourceFolder(source));target=Full(target);
-        if(Within(target,source)||Within(source,target))throw new IOException("Choose a separate install location outside the original game folder.");
+    static void Install(string source,string target,Action<int,string> report,Diagnostic result){
+        source=RequireOriginal(source);result.Phase("Selecting the install location");target=Full(target);
+        if(Within(target,source)||Within(source,target))throw new Problem("Choose a separate install location outside the original game folder.");
         CheckPath(target);
-        if(!File.Exists(Path.Combine(source,Game+".exe"))||!File.Exists(Path.Combine(source,Game+"_Data","mainData")))
-            throw new IOException("Select the original A63 EXE and keep its complete data folder beside it.");
+        result.Phase("Checking the install location");
         bool existing=Directory.Exists(target);
         if(existing && Directory.EnumerateFileSystemEntries(target).Any()){
             if(!File.Exists(Path.Combine(target,Marker))||File.ReadAllText(Path.Combine(target,Marker))!=Edition||
                 !File.Exists(Path.Combine(target,"PC",Game+".exe"))||!File.Exists(Path.Combine(target,"PointBlankX.exe"))||
                 Directory.Exists(Path.Combine(target,"league","online")))
-                throw new IOException("Choose a new folder or a previous setup installation of the same edition.");
+                throw new Problem("Choose a new folder or a previous setup installation of the same edition.");
             foreach(string name in new[]{"PointBlankX","PointBlankX.Direct",Game})
                 foreach(var proc in Process.GetProcessesByName(name)){
-                    using(proc)if(Within(proc.MainModule.FileName,target))throw new IOException("Close the game and launcher before updating this installation.");
+                    using(proc)if(Within(proc.MainModule.FileName,target))throw new Problem("Close the game and launcher before updating this installation.");
                 }
         }else existing=false;
-        if(new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace<2684354560L)throw new IOException("Setup needs 2.5 GB of free disk space.");
+        long free=new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace;
+        result.details.Add("Free space on target drive: "+(free/1073741824d).ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+" GiB");
+        if(free<2684354560L)throw new Problem("Setup needs 2.5 GB of free disk space.");
+        result.Phase("Preparing the temporary installation folder");
         string parent=Path.GetDirectoryName(target);
         string stage=Path.Combine(parent,".pbx-stage-"+Guid.NewGuid().ToString("N"));
-        if(Directory.Exists(stage))throw new IOException("Cannot create the temporary build folder.");
+        if(Directory.Exists(stage))throw new Problem("Cannot create the temporary build folder.");
         Directory.CreateDirectory(stage);
         try{
-            report(5,"Checking the original A63 game files…");
+            report(3,"Checking the original A63 game files…");
             Unpack(stage);
-            Build(stage,source,report);
+            Build(stage,source,report,result);
+            result.Phase("Validating the completed build");
             foreach(string file in new[]{"PointBlankX.exe","PointBlankX.Direct.exe",Path.Combine("PC",Game+".exe"),Path.Combine("PC",Game+"_Data","Managed","PbxDesktop.dll")})
-                if(!File.Exists(Path.Combine(stage,file)))throw new IOException("The build is incomplete.");
+                if(!File.Exists(Path.Combine(stage,file)))throw new Problem("The build is incomplete.");
             File.WriteAllText(Path.Combine(stage,Marker),Edition);
             report(95,"Finishing installation…");
+            result.Phase(existing?"Updating the installed files":"Installing the completed build");
             if(existing)UpdateExisting(stage,target);
             else {
                 if(Directory.Exists(target))Directory.Delete(target,false);
@@ -308,52 +356,84 @@ internal sealed class Setup : Form {
     }
     async void InstallClick(object sender,EventArgs args){
         if(busy)return;
+        bool checking=sender==checkFiles;
+        var result=new Diagnostic(checking);
         try{
-            string target=Full(destination.Text);
+            string target=destination.Text;
             if(done){
+                result.Phase("Opening the installed game");
                 string exe=direct.Checked&&!portable.Checked?"PointBlankX.Direct.exe":"PointBlankX.exe";
-                Process.Start(new ProcessStartInfo(Path.Combine(target,exe)){WorkingDirectory=target,UseShellExecute=false});
+                Process.Start(new ProcessStartInfo(Path.Combine(Full(target),exe)){WorkingDirectory=Full(target),UseShellExecute=false});
                 Close();return;
             }
             string input=source.Text.Trim().Trim('"');
-            busy=true;install.Enabled=cancel.Enabled=false;
+            busy=true;install.Enabled=cancel.Enabled=checkFiles.Enabled=false;
+            SetDiagnostic(null);
             foreach(var item in locks)item.Enabled=false;
-            install.Text="Installing…";
-            await Task.Run(()=>Install(input,target,Report));
-            done=true;
-            Report(100,"Installation complete. Your original game files are unchanged.");
-            notice.ForeColor=mint;install.Text=direct.Checked&&!portable.Checked?"Start game":"Open launcher";
-            if(!portable.Checked){
-                try{
-                    string desk=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                    Link(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Point Blank X",target,"PointBlankX.exe");
-                    if(desktop.Checked)Link(desk,"Point Blank X",target,"PointBlankX.exe");
-                    if(direct.Checked)Link(desk,"Point Blank X Direct Start",target,"PointBlankX.Direct.exe");
-                }catch(Exception){notice.Text="Installed. Windows could not create every shortcut. Open the launcher from your install folder.";}
+            verification.Text="Checking…";verification.ForeColor=accent;
+            Report(1,"Preparing file verification…");
+            if(checking){
+                await Task.Run(()=>CheckOriginal(input,Report,result));
+                result.outcome=result.Verified();
+            }else{
+                install.Text="Installing…";
+                await Task.Run(()=>Install(input,target,Report,result));
+                target=Full(target);
+                done=true;
+                result.outcome=result.warnings==0?"Installation complete. Your original game files are unchanged.":
+                    "Installation complete with "+result.warnings+" media differences. View the report for details.";
+                install.Text=direct.Checked&&!portable.Checked?"Start game":"Open launcher";
+                if(!portable.Checked){
+                    try{
+                        string desk=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                        Link(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Point Blank X",target,"PointBlankX.exe");
+                        if(desktop.Checked)Link(desk,"Point Blank X",target,"PointBlankX.exe");
+                        if(direct.Checked)Link(desk,"Point Blank X Direct Start",target,"PointBlankX.Direct.exe");
+                    }catch(Exception){result.outcome="Installed. Windows could not create every shortcut. Open the launcher from your install folder.";}
+                }
             }
+            Report(100,result.outcome);
+            verification.Text=result.warnings==0?"648 files verified":"Media changed";
+            verification.ForeColor=notice.ForeColor=result.warnings==0?mint:accent;
         }catch(Exception e){
-            notice.ForeColor=C("FFADAF");notice.Text=e.Message;
+            notice.ForeColor=C("FFADAF");notice.Text=result.Fail(e);
+            verification.Text=result.errors>0?result.errors+" file error"+(result.errors==1?"":"s"):result.scanned==648?"Files checked":checking?"Check failed":"Setup failed";
+            verification.ForeColor=accent;progress.Width=0;
+            if(!checking && !done)install.Text="Retry";
+        }finally{
+            cancel.Enabled=true;
             if(!done){
                 foreach(var item in locks)item.Enabled=true;
                 desktop.Enabled=direct.Enabled=!portable.Checked;
-                progress.Width=0;install.Text="Retry";
+                checkFiles.Enabled=source.Text.Trim().Length>0;
             }
-        }finally{busy=false;install.Enabled=cancel.Enabled=true;}
+            install.Enabled=done || (destination.Text.Trim().Length>0 && result.phase!="Source selection");
+            SetDiagnostic(result);
+            busy=false;
+        }
     }
     [STAThread] static int Main(string[] args){
         SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
 #if SETUP_TEST
-        if(args.Length==3 && args[0]=="--test-install"){
-            try{Install(args[1],args[2],(n,t)=>{});return 0;}
-            catch(Exception e){Console.WriteLine(e.Message);return 1;}
+        if(args.Length==2 && args[0]=="--test-diagnostics")return TestDiagnostics(args[1]);
+        if((args.Length==3 && args[0]=="--test-install") || (args.Length==2 && args[0]=="--test-check")){
+            var result=new Diagnostic(args.Length==2);
+            try{
+                if(result.checkOnly)CheckOriginal(args[1],(n,t)=>{},result);
+                else Install(args[1],args[2],(n,t)=>{},result);
+                result.outcome=result.Verified();
+                Console.WriteLine(result.TextReport());return 0;
+            }catch(Exception e){result.Fail(e);Console.WriteLine(result.TextReport());return 1;}
         }
         if(args.Length==2 && args[0]=="--preview"){
             using(var form=new Setup()){
                 form.ShowInTaskbar=false;form.StartPosition=FormStartPosition.Manual;form.Left=-12000;form.Opacity=0;form.Show();
                 form.destination.Text=@"C:\Games\Point Blank X";
                 form.source.Text=@"D:\Arcade\Point Blank X A63";
-                form.install.Enabled=true;form.verification.Text="A63 files found";form.verification.ForeColor=mint;
-                form.notice.Text="Setup verifies the game files before installing. Your originals stay in place.";
+                form.install.Enabled=true;form.verification.Text="648 files verified";form.checkFiles.Enabled=true;form.verification.ForeColor=mint;
+                var result=new Diagnostic(true){scanned=648,phase="A63 file verification"};
+                result.outcome=result.Verified();form.SetDiagnostic(result);
+                form.Report(100,result.outcome);form.notice.ForeColor=mint;
                 form.ActiveControl=form.install;
                 Application.DoEvents();
                 using(var bitmap=new Bitmap(form.Width,form.Height)){

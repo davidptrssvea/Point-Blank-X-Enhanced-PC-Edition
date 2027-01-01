@@ -1,4 +1,4 @@
-# Point Blank X for Windows · PC Preview 0.3.4
+# Point Blank X – Enhanced PC Edition v0.3.5
 
 An unofficial PC mod and launcher for the A63 arcade build of Point Blank X. Play with a mouse, an XInput gamepad or a mouse-compatible light gun. The launcher shows local high scores and can connect to a private league for friends.
 
@@ -6,7 +6,7 @@ An unofficial PC mod and launcher for the A63 arcade build of Point Blank X. Pla
 
 ## Download
 
-Open **Releases → v0.3.4 → Assets** and choose one installer or ZIP.
+Open **Releases → v0.3.5 → Assets** and choose one installer or ZIP.
 
 | Download | Use it for |
 | --- | --- |
@@ -14,7 +14,7 @@ Open **Releases → v0.3.4 → Assets** and choose one installer or ZIP.
 | **PointBlankX-PC-Preview.zip** | Manual setup with Build.cmd. Extract the whole ZIP before building. |
 | **SHA256SUMS.txt** | Optional download verification. Compare the relevant entry with the output of `Get-FileHash .\PointBlankX-Setup.exe` or `Get-FileHash .\PointBlankX-PC-Preview.zip` in PowerShell. |
 
-[Required game files](#required-game-files) · [Windows setup](#windows-setup) · [Cabinet setup](#direct-start-for-arcade-cabinets) · [Controls](#controls) · [High scores](#high-scores) · [Release notes](RELEASE.md)
+[Required game files](#required-game-files) · [Check files](#check-files-and-troubleshooting) · [Windows setup](#windows-setup) · [Cabinet setup](#direct-start-for-arcade-cabinets) · [Controls](#controls) · [High scores](#high-scores) · [Release notes](RELEASE.md)
 
 ![Launcher with the local light gun leaderboard and example initials](preview/local-initials.png)
 
@@ -41,9 +41,27 @@ Point Blank X/
 
 Keep the whole `_Data` folder intact. If your game is in a ZIP or RAR, extract it first. Use unmodified A63 files. Renaming a different revision or selecting a previously patched PC copy will not give you a compatible source.
 
-The builder checks [35 original files by SHA-256](A63.sha256) and expects 613 level, asset, resource and video files. A complete A63 source has 231 levels, 233 `.assets` files, 51 `.resource` files and 98 AVI videos, including 94 in `Videos/InstructionVideos`. If a check fails, restore the original files from your own copy and retry. Do not mix files from different builds.
+The builder checks the SHA-256 digests of [35 runtime files](A63.sha256) and [613 level, asset, resource and video files](A63.media.sha256). A complete A63 source has 231 levels, 233 `.assets` files, 51 `.resource` files and 98 AVI videos, including 94 in `Videos/InstructionVideos`. If a check fails, restore the original files from your own copy and retry. Do not mix files from different builds.
 
 The builder supplies its own `Setting.ini` and creates a separate PC copy. You do not need existing saves, DemulShooter, TeknoParrot or BepInEx. Leave the original game directory unchanged.
+
+## Check files and troubleshooting
+
+If setup failed, select the original game folder in **PointBlankX-Setup.exe** and choose **Check files**. The check runs locally without installing the game or changing the source. It scans the same 648 files that **Install** and **Update** verify before copying. The folder label alone only identifies the selected build.
+
+Choose **View report** to see every issue found in the scan. Use **Copy diagnostic report** to copy the results to the clipboard. Review the report before sharing. The report includes the setup version, Windows and .NET versions, build step, file counts and relevant error codes. It uses relative game filenames and omits absolute paths, raw console output and player credentials. Nothing is uploaded automatically.
+
+| Finding | What to do |
+| --- | --- |
+| A64 detected | Use an original A63 build. Renaming the EXE or data folder does not convert it. |
+| MISSING or EMPTY | Extract the listed file again from your complete A63 copy. Keep the directory structure intact. |
+| LOCKED | Close the game or the app holding the file open, then run the check again. |
+| DENIED, LINK, LONG_PATH or UNREADABLE | Use a shorter local path and fully extracted files. Check folder permissions and avoid symbolic links or junctions. |
+| HASH_MISMATCH | Restore the original A63 runtime file. Check for a different revision or a previously patched copy. The report shows the first 12 characters of each checksum. |
+| MEDIA_CHANGED | A readable media file differs from the reference. This is a warning. Restore the original if you encounter problems. |
+| Build failed after verification | Check the reported build step and compiler or Windows error code. If Windows blocks the script, review your organization's PowerShell policy. For full console output, run **Build.cmd** from a freshly extracted manual ZIP. Console output can include private paths. |
+
+![Windows Setup with Check files, View report and Copy diagnostic report](preview/setup.png)
 
 ## Windows Setup
 
@@ -144,7 +162,7 @@ The local database is `league\private\scores.sqlite3`. Stop the server and keep 
 
 ## Build notes
 
-For a command-line build, run `.\Build.ps1 -Source 'D:\Games\PointBlankX-A63'` with your own game directory. The patcher uses Mono.Cecil 0.10.4. Keep its [license](tools/Mono.Cecil-LICENSE.txt) with the included `tools\Mono.Cecil.dll`.
+For a read-only check from a manual ZIP, run `.\Build.ps1 -CheckOnly -PickSource` in Windows PowerShell from the extracted mod folder. For a command-line build, run `.\Build.ps1 -Source 'D:\Games\PointBlankX-A63'` with your own game directory. The patcher uses Mono.Cecil 0.10.4. Keep its [license](tools/Mono.Cecil-LICENSE.txt) with the included `tools\Mono.Cecil.dll`.
 
 To build the public installer and manual ZIP from a source checkout, run `.\installer\BuildSetup.ps1 -Out .\dist` in a fresh output folder, then `.\installer\VerifyRelease.ps1 -Out .\dist` to check the embedded ZIP and generate SHA256SUMS.txt. Packaging does not require the game. Installing and playing require the original A63 files.
 

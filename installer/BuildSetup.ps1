@@ -14,12 +14,14 @@ $cs="$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 $options=@('/nologo','/optimize+','/codepage:65001','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:Microsoft.CSharp.dll',"/win32icon:$root\launcher\pbx.ico","/resource:$zip,payload.zip")
 $options+="/win32manifest:$PSScriptRoot\Setup.manifest"
 if($Friends){$options+='/define:FRIEND'}
-& $cs /target:winexe "/out:$Out\$exe" @options "$PSScriptRoot\Setup.cs"
+& $cs /target:winexe "/out:$Out\$exe" @options "$PSScriptRoot\Setup.cs" "$PSScriptRoot\Diagnostics.cs"
 if($LASTEXITCODE){throw 'Setup compilation failed'}
 if($Tests){
-    & $cs /target:exe /define:SETUP_TEST "/out:$Out\$kind-Checks.exe" @options "$PSScriptRoot\Setup.cs"
+    & $cs /target:exe /define:SETUP_TEST "/out:$Out\$kind-Checks.exe" @options "$PSScriptRoot\Setup.cs" "$PSScriptRoot\Diagnostics.cs" "$PSScriptRoot\SetupTests.cs"
     if($LASTEXITCODE){throw 'Setup checks compilation failed'}
     & "$Out\$kind-Checks.exe" --preview "$Out\$kind.png"
     if($LASTEXITCODE){throw 'Missing preview'}
+    & "$Out\$kind-Checks.exe" --test-diagnostics "$Out\$kind-diagnostic-tests"
+    if($LASTEXITCODE){throw 'Installer diagnostic tests failed'}
 }
 Get-FileHash -LiteralPath "$Out\$exe" |ForEach-Object {"Built $exe "+$_.Hash}

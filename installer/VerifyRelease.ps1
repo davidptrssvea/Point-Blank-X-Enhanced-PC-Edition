@@ -39,7 +39,9 @@ try {
     $main=$type.Methods | Where-Object Name -eq Main
     $edition=$type.Fields | Where-Object Name -eq Edition
     if($module.Kind -ne 'Windows' -or $edition.Constant -ne 'PC Preview' -or !$main -or
-       $main.Body.Instructions.Operand -contains '--test-install'){throw 'Expected the public Windows release installer.'}
+       @($main.Body.Instructions.Operand -match '^--test-').Count -or
+       'TestDiagnostics' -in $type.Methods.Name -or 'CopyDiagnostic' -notin $type.Methods.Name -or
+       'CheckOriginal' -notin $type.Methods.Name){throw 'Expected the public Windows release installer with diagnostics.'}
     $version=$module.Assembly.Name.Version.ToString()
     foreach($source in 'launcher\Arcade.cs','launcher\Cabinet.cs','installer\Setup.manifest'){
         if(![IO.File]::ReadAllText("$root\$source").Contains('"'+$version+'"')){throw "Version mismatch in $source"}
