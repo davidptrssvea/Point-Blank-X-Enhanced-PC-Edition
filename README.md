@@ -1,18 +1,20 @@
-# Point Blank X – Enhanced PC Edition v0.3.5
+# Point Blank X – Enhanced PC Edition v0.3.6
 
 An unofficial PC mod and launcher for the A63 arcade build of Point Blank X. Play with a mouse, an XInput gamepad or a mouse-compatible light gun. The launcher shows local high scores and can connect to a private league for friends.
 
-**Bring your own complete A63 game folder.** The mod includes no game files. You need Windows, .NET Framework 4.8, Windows PowerShell and 2.5 GB of free space.
+**Bring your own complete A63 game folder.** The mod includes no game files. You need Windows, .NET Framework 4.8 and 2.5 GB of free space.
+
+**Saw “Windows blocked the build script” in v0.3.5?** [Download the v0.3.6 installer](https://github.com/davidptrssvea/Point-Blank-X-Enhanced-PC-Edition/releases/download/v0.3.6/PointBlankX-Setup.exe) and choose **Check files**. File checks, installation and updates now run without PowerShell. Leave your Windows security settings as they are.
 
 ## Download
 
-Open **Releases → v0.3.5 → Assets** and choose one installer or ZIP.
+Open [Releases → v0.3.6 → Assets](https://github.com/davidptrssvea/Point-Blank-X-Enhanced-PC-Edition/releases/tag/v0.3.6) and choose the installer or the manual ZIP.
 
 | Download | Use it for |
 | --- | --- |
 | **PointBlankX-Setup.exe** | Guided setup, updates and optional desktop shortcuts. Recommended for most players. |
-| **PointBlankX-PC-Preview.zip** | Manual setup with Build.cmd. Extract the whole ZIP before building. |
-| **SHA256SUMS.txt** | Optional download verification. Compare the relevant entry with the output of `Get-FileHash .\PointBlankX-Setup.exe` or `Get-FileHash .\PointBlankX-PC-Preview.zip` in PowerShell. |
+| **PointBlankX-PC-Preview.zip** | Manual setup with Build.cmd. Extract the whole ZIP first. This option also works without PowerShell. |
+| **SHA256SUMS.txt** | Optional download verification. In Command Prompt, run `certutil -hashfile PointBlankX-Setup.exe SHA256` and compare the result with the matching entry. Use the ZIP filename to check the manual package. |
 
 [Required game files](#required-game-files) · [Check files](#check-files-and-troubleshooting) · [Windows setup](#windows-setup) · [Cabinet setup](#direct-start-for-arcade-cabinets) · [Controls](#controls) · [High scores](#high-scores) · [Release notes](RELEASE.md)
 
@@ -59,7 +61,8 @@ Choose **View report** to see every issue found in the scan. Use **Copy diagnost
 | DENIED, LINK, LONG_PATH or UNREADABLE | Use a shorter local path and fully extracted files. Check folder permissions and avoid symbolic links or junctions. |
 | HASH_MISMATCH | Restore the original A63 runtime file. Check for a different revision or a previously patched copy. The report shows the first 12 characters of each checksum. |
 | MEDIA_CHANGED | A readable media file differs from the reference. This is a warning. Restore the original if you encounter problems. |
-| Build failed after verification | Check the reported build step and compiler or Windows error code. If Windows blocks the script, review your organization's PowerShell policy. For full console output, run **Build.cmd** from a freshly extracted manual ZIP. Console output can include private paths. |
+| Windows blocked the build script | Check the version in the top-right corner. Open v0.3.6 and select the original files again. Earlier versions rely on PowerShell. |
+| Build failed after verification | Check the reported step and the compiler or Windows error code. Use a writable local folder and check your .NET Framework 4.8 installation. Share the diagnostic report if the error persists. |
 
 ![Windows Setup with Check files, View report and Copy diagnostic report](preview/setup.png)
 
@@ -162,8 +165,8 @@ The local database is `league\private\scores.sqlite3`. Stop the server and keep 
 
 ## Build notes
 
-For a read-only check from a manual ZIP, run `.\Build.ps1 -CheckOnly -PickSource` in Windows PowerShell from the extracted mod folder. For a command-line build, run `.\Build.ps1 -Source 'D:\Games\PointBlankX-A63'` with your own game directory. The patcher uses Mono.Cecil 0.10.4. Keep its [license](tools/Mono.Cecil-LICENSE.txt) with the included `tools\Mono.Cecil.dll`.
+From the extracted manual ZIP, run `Build.cmd --check` in Command Prompt to check your original files without installing. To build directly, run `Build.cmd "D:\Games\PointBlankX-A63"` with your own game folder. Build.cmd compiles a local C# builder using .NET Framework 4.8. The patcher uses Mono.Cecil 0.10.4. Keep its [license](tools/Mono.Cecil-LICENSE.txt) with the included `tools\Mono.Cecil.dll`.
 
-To build the public installer and manual ZIP from a source checkout, run `.\installer\BuildSetup.ps1 -Out .\dist` in a fresh output folder, then `.\installer\VerifyRelease.ps1 -Out .\dist` to check the embedded ZIP and generate SHA256SUMS.txt. Packaging does not require the game. Installing and playing require the original A63 files.
+**For maintainers only.** The source repository uses PowerShell for release packaging and development tests. These scripts are excluded from both player downloads. To package a source checkout, run `.\installer\BuildSetup.ps1 -Out .\dist` in a fresh output folder, then `.\installer\VerifyRelease.ps1 -Out .\dist` to check the embedded ZIP and generate SHA256SUMS.txt. Packaging does not require the game. Installing and playing require the original A63 files.
 
 Logs are in `PC\Player.log`. Back up that file before restarting to report an issue. Game saves are in `PC\Save\Main` and `PC\Save\Backup`. Score events are stored in `PC\Save\Scores`. Never include player keys, private database files or your entire game installation in a public issue.

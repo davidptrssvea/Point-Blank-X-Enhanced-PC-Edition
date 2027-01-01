@@ -8,21 +8,22 @@ if (!$Path) {
 # Explicit list only. No user data, invitations, original game files, logs or binaries from the game.
 $include = @(
     'README.md','RELEASE.md','TESTS.md','preview/local-initials.png','preview/initials.png','preview/setup.png',
-    'Build.cmd','Play.cmd','League.cmd','Build.ps1','A63.sha256','Desktop.ps1',
-    'Desktop.cs','RawPair.cs','Gamepad.cs','ScoreEvents.cs','Setting.ini','Pack.ps1',
+    'Build.cmd','Play.cmd','League.cmd','A63.sha256',
+    'Desktop.cs','RawPair.cs','Gamepad.cs','ScoreEvents.cs','Setting.ini',
     'tools/Mono.Cecil.dll','tools/Mono.Cecil-LICENSE.txt',
-    'launcher/Arcade.cs','launcher/League.cs','launcher/BuildLauncher.ps1',
+    'launcher/Arcade.cs','launcher/League.cs',
     'league/board.css','league/board.js','league/index.html','league/server.py','league/admin.py',
-    'league/test_league.py','league/Caddyfile.example','league/requirements.txt',
-    'tests/Checks.cs','tests/Probe.cs','tests/Instrument.ps1','tests/roundtrip.py'
+    'league/test_league.py','league/Caddyfile.example','league/requirements.txt'
 )
 if ($Friends) {
-    $include = @('ArcadeLeague.txt','Build.cmd','Play.cmd','Build.ps1','A63.sha256','Desktop.ps1',
+    $include = @('ArcadeLeague.txt','Build.cmd','Play.cmd','A63.sha256',
                  'Desktop.cs','RawPair.cs','Gamepad.cs','ScoreEvents.cs','Setting.ini',
                  'tools/Mono.Cecil.dll','tools/Mono.Cecil-LICENSE.txt',
-                 'launcher/Arcade.cs','launcher/League.cs','launcher/LeaguePreset.cs','launcher/BuildLauncher.ps1')
+                 'launcher/Arcade.cs','launcher/League.cs','launcher/LeaguePreset.cs')
 }
-$include += @('A63Check.ps1','A63.media.sha256','launcher/Home.xaml','launcher/Scores.cs','launcher/TargetArt.cs','launcher/Cabinet.cs','launcher/ScoreFeed.cs','launcher/pbx.ico','GameHud.cs')
+$include += @('A63.media.sha256','launcher/Home.xaml','launcher/Scores.cs','launcher/TargetArt.cs','launcher/Cabinet.cs','launcher/ScoreFeed.cs','launcher/pbx.ico','GameHud.cs')
+$include += @('installer/Setup.cs','installer/Diagnostics.cs','installer/Verification.cs','installer/GameBuild.cs',
+              'installer/GamePatch.cs','installer/Manual.cs','installer/Setup.manifest')
 if ($ListFiles) { return $include }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 if ((Get-FileHash -LiteralPath "$PSScriptRoot\tools\Mono.Cecil.dll").Hash -ne '7AE470288FFF4A402899C254D0A76CEFEF55877F5C54F96E83C797CC5BB6E2F6') { throw 'Unexpected tooling.' }

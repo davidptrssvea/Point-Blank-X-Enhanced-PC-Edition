@@ -14,7 +14,7 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 
 [assembly: AssemblyProduct("Point Blank X PC Preview")]
-[assembly: AssemblyVersion("0.3.5.0")]
+[assembly: AssemblyVersion("0.3.6.0")]
 
 internal sealed partial class Arcade : Window {
     internal static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;

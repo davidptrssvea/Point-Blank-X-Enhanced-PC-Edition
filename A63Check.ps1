@@ -1,5 +1,4 @@
-# Shared by Check files, Install, Update and the manual ZIP build.
-# Only controlled codes and relative manifest names are sent to the setup UI.
+# Development builds only. Both player downloads use installer/Verification.cs.
 function Get-PbxFileIssue([Exception]$Failure) {
     $cause = $Failure.GetBaseException()
     if ($cause -is [IO.FileNotFoundException] -or $cause -is [IO.DirectoryNotFoundException]) { return 'MISSING' }

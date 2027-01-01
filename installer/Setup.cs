@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 
 [assembly: AssemblyProduct("Point Blank X Windows Setup")]
-[assembly: AssemblyVersion("0.3.5.0")]
+[assembly: AssemblyVersion("0.3.6.0")]
 
 internal sealed partial class Setup : Form {
     const string Game="PBX100-2-NA-MPR0-A63";
@@ -160,7 +160,7 @@ internal sealed partial class Setup : Form {
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         TextAt("POINT BLANK X",97,12,390,41,27,Color.White,true);
         TextAt("W I N D O W S    /    S E T U P",99,49,370,23,12,accent,true);
-        TextAt(Edition+"    /    0.3.5",409,28,277,31,15,muted,true).TextAlign=ContentAlignment.MiddleRight;
+        TextAt(Edition+"    /    0.3.6",409,28,277,31,15,muted,true).TextAlign=ContentAlignment.MiddleRight;
         TextAt("01    Original game files",33,103,360,27,18,Color.White,true);
         checkFiles=ButtonAt("Check files",557,99,128,34,InstallClick);
         verification=TextAt("Required",331,103,208,27,14,accent,true);verification.TextAlign=ContentAlignment.MiddleRight;
@@ -228,38 +228,28 @@ internal sealed partial class Setup : Form {
             }
         }
     }
-    static void Build(string stage,string source,Action<int,string> report,Diagnostic result){
-        result.Phase("Starting Windows PowerShell");
-        string powershell=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
-        if(!File.Exists(powershell))throw new Problem("Windows PowerShell 5.1 is missing. Restore it before running setup.");
-        if(!result.checkOnly && !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),@"Microsoft.NET\Framework\v4.0.30319\csc.exe")))
-            throw new Problem("The .NET Framework C# compiler is missing. Repair .NET Framework 4.8 and retry.");
-        string flags="-NoLogo -NoProfile -NonInteractive -STA -File \""+Path.Combine(stage,"Build.ps1")+"\" -Source \""+source+"\" -SetupProgress";
-        if(result.checkOnly)flags+=" -CheckOnly";
-        var cmd=new ProcessStartInfo(powershell,flags){
-            WorkingDirectory=stage,UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,RedirectStandardOutput=true
+    // Archive only unmodified build scripts shipped by the two previous packages.
+    // Leave custom files in place. These files are never executed.
+    static IEnumerable<string> LegacyFiles(string target){
+        var known=new Dictionary<string,string[]>{
+            {"Build.ps1",new[]{"135ADD7F442068B70BC2CF2F3A00762C8679282B0D4D52827ADF1162D62C77CA","5B389D58E1470E71A805906DF44D88F2C3DCEB82DD66E58B3805D8652D04CF1B"}},
+            {"Desktop.ps1",new[]{"DEAC70ADA7D7E4F6315DBCB54174ED7B471820C94C8DBED0C5AFAA1C421563D7"}},
+            {"Pack.ps1",new[]{"08CE623BE85DF3E9FAD23E70AFCB51B6847D4F2DB555497523ED89C84571F303","192B575A4493C0BF0F2CAEE25256944B71D1015303B0A20DAD14794CCCC1F02A"}},
+            {@"launcher\BuildLauncher.ps1",new[]{"CE4332F70123B851B68E197B03F93968FF35E1D273B57932046B4B926A1CAA6E"}},
+            {@"tests\Instrument.ps1",new[]{"B5123AD71CEABD84135DB5857717556C786C3A36F22D2D576986EAB112CD39C6"}},
+            {"A63Check.ps1",new[]{"1BC23D7AC764554D2B877A2ACCD42131E6DB6464871769C5D79E7842F9089A96"}}
         };
-        using(var child=Process.Start(cmd)){
-            var error=child.StandardError.ReadToEndAsync();
-            string line;
-            while((line=child.StandardOutput.ReadLine())!=null)result.Output(line,report);
-            child.WaitForExit();
-            if(child.ExitCode!=0)throw new Problem(result.BuildFailure(child.ExitCode,error.Result));
-            if(result.errors>0)throw new Problem(result.FileSummary());
-            if(result.scanned!=648)throw new Problem("The file check did not finish. Extract a fresh copy of the complete package.");
-        }
-    }
-    static void CheckOriginal(string input,Action<int,string> report,Diagnostic result){
-        string source=RequireOriginal(input);
-        result.Phase("Opening the verification tools");
-        string stage=Path.Combine(Path.GetTempPath(),".pbx-stage-"+Guid.NewGuid().ToString("N"));
-        if(Directory.Exists(stage))throw new Problem("Could not create the temporary verification folder.");
-        Directory.CreateDirectory(stage);
-        try{
-            Unpack(stage);
-            Build(stage,source,report,result);
-        }finally{
-            try{Clean(stage,stage);}catch(IOException){}catch(UnauthorizedAccessException){}
+        using(var sha=new System.Security.Cryptography.SHA256CryptoServiceProvider()){
+            foreach(var pair in known){
+                string path=Path.Combine(target,pair.Key);
+                bool matches=false;
+                try{
+                    if(!File.Exists(path) || Linked(target,pair.Key))continue;
+                    using(var file=File.OpenRead(path))
+                        matches=file.Length<500000 && pair.Value.Contains(Hex(sha.ComputeHash(file)));
+                }catch(IOException){}catch(UnauthorizedAccessException){}
+                if(matches)yield return pair.Key;
+            }
         }
     }
     static void UpdateExisting(string stage,string target){
@@ -277,7 +267,14 @@ internal sealed partial class Setup : Form {
         string backup=Path.Combine(target,"Backups",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
         CheckPath(backup);
         var changed=new List<string>();
+        var archived=new List<string>();
         try{
+            foreach(string rel in LegacyFiles(target)){
+                string original=Path.Combine(backup,rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(original));
+                File.Move(Path.Combine(target,rel),original);
+                archived.Add(rel);
+            }
             foreach(var rel in files){
                 var dst=Path.Combine(target,rel);var original=Path.Combine(backup,rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(dst));
@@ -288,6 +285,7 @@ internal sealed partial class Setup : Form {
                 changed.Add(rel);
             }
         }catch{
+            foreach(string rel in archived)File.Move(Path.Combine(backup,rel),Path.Combine(target,rel));
             changed.Reverse();
             foreach(var rel in changed){
                 var dst=Path.Combine(target,rel);var original=Path.Combine(backup,rel);
@@ -316,15 +314,16 @@ internal sealed partial class Setup : Form {
         long free=new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace;
         result.details.Add("Free space on target drive: "+(free/1073741824d).ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+" GiB");
         if(free<2684354560L)throw new Problem("Setup needs 2.5 GB of free disk space.");
+        report(3,"Checking the original A63 game files…");
+        var files=VerifyOriginal(source,report,result);
         result.Phase("Preparing the temporary installation folder");
         string parent=Path.GetDirectoryName(target);
         string stage=Path.Combine(parent,".pbx-stage-"+Guid.NewGuid().ToString("N"));
         if(Directory.Exists(stage))throw new Problem("Cannot create the temporary build folder.");
         Directory.CreateDirectory(stage);
         try{
-            report(3,"Checking the original A63 game files…");
             Unpack(stage);
-            Build(stage,source,report,result);
+            Build(stage,"",source,files,report,result);
             result.Phase("Validating the completed build");
             foreach(string file in new[]{"PointBlankX.exe","PointBlankX.Direct.exe",Path.Combine("PC",Game+".exe"),Path.Combine("PC",Game+"_Data","Managed","PbxDesktop.dll")})
                 if(!File.Exists(Path.Combine(stage,file)))throw new Problem("The build is incomplete.");
@@ -412,6 +411,7 @@ internal sealed partial class Setup : Form {
             busy=false;
         }
     }
+    #if !MANUAL
     [STAThread] static int Main(string[] args){
         SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
 #if SETUP_TEST
@@ -447,4 +447,5 @@ internal sealed partial class Setup : Form {
         using(var form=new Setup())Application.Run(form);
         return 0;
     }
+    #endif
 }

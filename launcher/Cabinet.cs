@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 #if CABINET
 [assembly: System.Reflection.AssemblyProduct("Point Blank X Direct Start")]
-[assembly: System.Reflection.AssemblyVersion("0.3.5.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.6.0")]
 #endif
 
 internal static class Cabinet {
@@ -52,7 +52,7 @@ internal static class Cabinet {
         string data=Path.Combine(Work,PlayerName+"_Data");
         string exe=Path.Combine(Work,PlayerName+".exe");
         if(!File.Exists(exe) || !File.Exists(Path.Combine(data,"Managed","PbxDesktop.dll")) || !File.Exists(Path.Combine(data,"Setting.ini")))
-            throw new FileNotFoundException("Game files missing. Run Build.cmd first.");
+            throw new FileNotFoundException("Game files missing. Run setup or Build.cmd first.");
         return Process.Start(new ProcessStartInfo(exe,Arguments(p)+board.Argument){UseShellExecute=false,WorkingDirectory=Work});
     }
 
@@ -95,7 +95,7 @@ internal static class Cabinet {
                     int code=game.ExitCode;
                     return End(code,code==0?"Game closed.":"Game exited with code "+code+@". Check PC\Player.log.");
                 }
-            }catch(FileNotFoundException){return End(4,"Game files missing. Run Build.cmd first.");}
+            }catch(FileNotFoundException){return End(4,"Game files missing. Run setup or Build.cmd first.");}
             catch(InvalidOperationException){return End(2,"Check whether the game is already running.");}
             catch(Exception){return End(5,@"Could not start the game. Check PointBlankX.exe settings and PC\Player.log.");}
         }

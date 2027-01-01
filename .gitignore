@@ -13,6 +13,7 @@
 /league/.test-*/
 __pycache__/
 /PointBlankX.exe
+/PointBlankX.Build.exe
 /PointBlankX.Direct.exe
 /PointBlankX-Setup.exe
 /PointBlankX-ArcadeLeague-Setup.exe

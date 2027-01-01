@@ -69,12 +69,11 @@ internal sealed partial class Setup {
                 Expect(form.copyReport.Text.Contains("retry"),"Missing clipboard retry feedback.");
             }
             var diag=new Diagnostic(false);
-            diag.Output("PBX_PHASE launcher",(n,t)=>{});
-            diag.Output(@"A:\Secret\Private Test Folder\Launcher.cs(10,8): error CS0006: SecretValue",(n,t)=>{});
-            diag.outcome=diag.BuildFailure(1,@"A:\Secret\file.cs");
+            diag.Phase("Compiling the launcher");
+            diag.outcome=diag.CompilerFailure(1,@"A:\Secret\Private Test Folder\Launcher.cs(10,8): error CS0006: SecretValue");
             Expect(diag.TextReport().Contains("CS0006") && !diag.TextReport().Contains("Secret"),"Compiler diagnostic must exclude raw output.");
-            Expect(new Diagnostic(false).BuildFailure(1,"PSSecurityException").Contains("blocked"),"Missing PowerShell hint.");
-            Console.WriteLine("PASS A64, locked, missing, empty, modified, all 648 entries, media warnings, check and install, report copy, privacy, compiler and PowerShell hints");
+            Expect(diag.CompilerFailure(1,"warning CS1234: demo\nerror CS0016: demo").Contains("writable"),"Missing compiler hint.");
+            Console.WriteLine("PASS A64, locked, missing, empty, modified, all 648 entries, media warnings, check and install, report copy, privacy and compiler hints");
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }

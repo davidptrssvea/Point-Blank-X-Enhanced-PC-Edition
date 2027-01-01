@@ -1,17 +1,22 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
-if "%~1"=="" (
-  powershell.exe -NoProfile -STA -File "%~dp0Build.ps1" -PickSource
-) else (
-  powershell.exe -NoProfile -STA -File "%~dp0Build.ps1" -Source "%~f1"
+set "compiler=%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+set "edition=MANUAL"
+if exist "ArcadeLeague.txt" if exist "launcher\LeaguePreset.cs" set "edition=MANUAL,FRIEND"
+if not exist "%compiler%" (
+  echo Repair or install .NET Framework 4.8 and try again.
+  set "rc=1"
+  goto finish
 )
+"%compiler%" /nologo /target:exe /define:%edition% /codepage:65001 /optimize+ /out:PointBlankX.Build.exe /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll /r:tools\Mono.Cecil.dll /win32manifest:installer\Setup.manifest installer\Setup.cs installer\Manual.cs installer\Diagnostics.cs installer\Verification.cs installer\GameBuild.cs installer\GamePatch.cs
 if errorlevel 1 (
-  echo Build failed. See ArcadeLeague.txt or README.md.
-  pause
-  exit /b 1
+  set "rc=1"
+  goto finish
 )
-if exist "PC\PBX100-2-NA-MPR0-A63.exe" echo Done. Launch PointBlankX.exe.
-if exist "PointBlankX.Direct.exe" echo Arcade cabinets can use PointBlankX.Direct.exe for a direct start.
+".\PointBlankX.Build.exe" %*
+set "rc=%errorlevel%"
+:finish
 popd
-pause
+if "%~1"=="" pause
+exit /b %rc%

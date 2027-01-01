@@ -16,6 +16,10 @@ $archive=[IO.Compression.ZipFile]::OpenRead($zip)
 try {
     if($expected.Count -ne $archive.Entries.Count){throw 'Wrong number of files in the ZIP.'}
     foreach($name in $expected){
+        if($name -match '\.(ps1|psm1|psd1)$' -or ($name -match '\.(cs|cmd)$' -and
+            [IO.File]::ReadAllText("$root\$name") -match '(?i)\b(?:powershell|pwsh)(?:\.exe)?\b|System\.Management\.Automation')){
+            throw "Unexpected shell dependency in $name"
+        }
         $entry=$archive.GetEntry("PointBlankX/$name")
         if(!$entry -or $entry.Length -gt 500000 -or $name -match '(^/|\\|\.\.|:|(?:^|/)(PC|Save|QA|private|online|Backups)/|LeaguePreset|ArcadeLeague|\.exe$|\.dat$|\.sqlite|\.json|\.log$|_Data/)' -or
            ($name -match '\.dll$' -and $name -cne 'tools/Mono.Cecil.dll')){
@@ -42,6 +46,10 @@ try {
        @($main.Body.Instructions.Operand -match '^--test-').Count -or
        'TestDiagnostics' -in $type.Methods.Name -or 'CopyDiagnostic' -notin $type.Methods.Name -or
        'CheckOriginal' -notin $type.Methods.Name){throw 'Expected the public Windows release installer with diagnostics.'}
+    if('System.Management.Automation' -in $module.AssemblyReferences.Name -or !$module.GetType('GamePatch') -or
+        'VerifyOriginal' -notin $type.Methods.Name -or 'Compile' -notin $type.Methods.Name){
+        throw 'Expected the integrated C# installer.'
+    }
     $version=$module.Assembly.Name.Version.ToString()
     foreach($source in 'launcher\Arcade.cs','launcher\Cabinet.cs','installer\Setup.manifest'){
         if(![IO.File]::ReadAllText("$root\$source").Contains('"'+$version+'"')){throw "Version mismatch in $source"}

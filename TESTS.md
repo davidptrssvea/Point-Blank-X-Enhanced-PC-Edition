@@ -4,13 +4,19 @@
 
 The builder compares 648 SHA-256 values against the A63 manifests. Runtime mismatches block installation. Changed, readable media produce a warning. Missing, empty or inaccessible files stop the build. The Unity 5.1.3f1 player runs the original managed game in a separate PC folder. The source files are left in place. The patch preserves 6,357 methods, separates credit and service error tests from Start, disables the ticket dispenser wait and prevents operator clock changes from reaching the PC.
 
-The Windows PowerShell build from the English player package produced `Assembly-CSharp.dll` with SHA-256 `E687BD7440E8D81C7D4775ACEDD3AAF6BBF0C847CFE24CBE235A75A8B3A12281`. The installed game and desktop helper have no references to the test input module. The upgrade checks hashes of the existing save files and player profile before and after installation.
+The C# installer and manual ZIP produce `Assembly-CSharp.dll` with SHA-256 `E687BD7440E8D81C7D4775ACEDD3AAF6BBF0C847CFE24CBE235A75A8B3A12281`. The installed game and desktop helper have no references to the test input module. The upgrade checks hashes of the existing save files and player profile before and after installation.
 
-## Setup diagnostics in v0.3.5
+## Setup diagnostics in v0.3.6
 
 Run `.\installer\BuildSetup.ps1 -Out .\dist -Tests` in a fresh output folder. The test executable runs an off-screen setup form against disposable files. It checks A64 detection, a locked executable, missing and empty files, modified runtime and media files, checks before copying, report refresh, and the copy button using a test clipboard sink. It checks that local paths and raw compiler text stay out of the report. The release executable excludes the test entry points.
 
-To verify a complete A63 copy without installing, use **Check files** or run `.\Build.ps1 -CheckOnly -PickSource`. The two manifests should contain 35 runtime and 613 media entries.
+To verify a complete A63 copy without installing, use **Check files** or run `Build.cmd --check` from the extracted manual ZIP. The two manifests should contain 35 runtime and 613 media entries.
+
+The test build also creates `SetupSmoke.exe`. Pass the release EXE, an A63 folder, a disposable destination and one of `check`, `fresh` or `update`. It clicks the actual setup buttons off-screen in Portable mode. Use only a disposable setup installation for update tests. Compare the profile, saves, initials, scores, backups and patched assembly before and after the update.
+
+For the PowerShell regression test, run the previous and current file checks in separate processes with the process policy set to `Restricted`. Keep the machine and user policies unchanged. Verify that v0.3.5 stops at 0 of 648, then check all 648 entries, perform a fresh install and upgrade a disposable v0.3.5 installation using v0.3.6. Repeat with a renamed download such as `PointBlankX-Setup (1).exe`. Run both manual ZIP commands in the same restricted environment.
+
+The release verification script checks the ZIP against the source tree, rejects PowerShell scripts and shell dependencies in the player code and checks the installer's embedded ZIP against the public manual download.
 
 ## Setup and post-game display
 
